@@ -61,7 +61,6 @@ question_vectors = vectorizer.fit_transform(processed_questions)
 
 def get_response(user_question):
 
-    # Handle empty questions
     if not user_question.strip():
         return "Please enter a question."
 
@@ -78,22 +77,28 @@ def get_response(user_question):
     user_vector = vectorizer.transform([processed_question])
 
     # Calculate similarity
-    similarity = cosine_similarity(
-        user_vector,
-        question_vectors
-    )
+    similarity = cosine_similarity(user_vector, question_vectors)
 
+    # Find best matching FAQ
     best_match = similarity.argmax()
     score = similarity[0][best_match]
 
-    # Handle unknown questions
+    # Handle unknown questions with suggestions
     if score < 0.20:
+
+        top_matches = similarity[0].argsort()[::-1][:3]
+
+        suggestions = [
+            questions.iloc[index]
+            for index in top_matches
+        ]
+
         return (
-            "Sorry, I couldn't understand your question. "
-            "Please try asking about orders, refunds, payments or delivery."
+            "Sorry, I couldn't understand your question.\n"
+            "Here are some questions you can try:\n"
+            + "\n".join("- " + question for question in suggestions)
         )
 
-    # Return matching answer
     return data.iloc[best_match]["answer"]
 
    
